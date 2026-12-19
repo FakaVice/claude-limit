@@ -23,6 +23,7 @@ cp hooks/*.py "$SUPPORT/"
 
 launchctl bootout "gui/$(id -u)/local.claude-usage-menubar" 2>/dev/null || true
 rm -rf "$HOME/Applications/ClaudeUsage.app" "$HOME/Applications/Claude Limit.app"
+mkdir -p "$HOME/Applications"
 cp -R "$APP" "$HOME/Applications/"
 sleep 1
 if [ -f "$PLIST" ]; then

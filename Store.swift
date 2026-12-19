@@ -36,6 +36,24 @@ enum Store {
         try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
     }
 
+    /// Solo letras, números, guion y guion bajo: se usa en rutas y enlaces.
+    static func safeID(_ id: String?) -> String? {
+        guard let id, id.range(of: "^[A-Za-z0-9_-]{1,128}$", options: .regularExpression) != nil else { return nil }
+        return id
+    }
+
+    /// Conserva los últimos avisos y deja el archivo legible solo para ti.
+    static func trimEvents(keep: Int = 50) {
+        guard let data = try? Data(contentsOf: eventsFile) else { return }
+        let lines = data.split(separator: UInt8(ascii: "\n"))
+        if lines.count > keep {
+            var out = Data()
+            for line in lines.suffix(keep) { out.append(contentsOf: line); out.append(UInt8(ascii: "\n")) }
+            try? out.write(to: eventsFile, options: .atomic)
+        }
+        try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: eventsFile.path)
+    }
+
     static func readLimits() -> PlanLimits? {
         guard let data = try? Data(contentsOf: limitsFile),
               let obj = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
@@ -66,6 +84,7 @@ final class EventWatcher {
 
     init(onEvent: @escaping (PendingEvent) -> Void) {
         self.onEvent = onEvent
+        Store.trimEvents()
         // Empezamos al final del archivo: no mostramos avisos antiguos al arrancar.
         let size = (try? FileManager.default.attributesOfItem(atPath: Store.eventsFile.path)[.size] as? NSNumber)?.uint64Value ?? 0
         offset = size
@@ -95,8 +114,8 @@ final class EventWatcher {
             onEvent(PendingEvent(
                 timestamp: ts, message: message,
                 title: (obj["title"] as? String) ?? "Claude",
-                session: obj["session"] as? String,
-                requestID: isPermission ? obj["id"] as? String : nil))
+                session: Store.safeID(obj["session"] as? String),
+                requestID: isPermission ? Store.safeID(obj["id"] as? String) : nil))
         }
     }
 }

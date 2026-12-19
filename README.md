@@ -54,6 +54,8 @@ La app se compila, se instala en `~/Applications` y se abre.
 
 Para recibir los avisos y leer los límites desde Claude Code, añade esto a `~/.claude/settings.json`:
 
+> Si ya tienes `statusLine` o `hooks`, no pegues el bloque encima: combínalo con lo tuyo. Claude Code solo admite una `statusLine`.
+
 ```json
 {
   "statusLine": {
@@ -71,6 +73,7 @@ Para recibir los avisos y leer los límites desde Claude Code, añade esto a `~/
 
 - El historial se calcula en tu Mac a partir de los registros de Claude Code.
 - Si conectas tu cuenta, inicias sesión en una ventana de la app, que consulta tu consumo en `claude.ai`.
+- Los avisos se guardan en tu Mac, ocultando las claves reconocibles, y la app conserva solo los últimos al arrancar.
 - El aviso del notch **solo puede denegar** permisos, nunca aprobarlos.
 
 > La consulta a `claude.ai` usa una API no documentada y puede dejar de funcionar sin aviso.

@@ -20,11 +20,12 @@ def main():
     except Exception:
         data = {}
 
-    rl = data.get("rate_limits") or {}
+    rl = data.get("rate_limits") if isinstance(data, dict) else None
+    rl = rl if isinstance(rl, dict) else {}
     windows = {}
     for key in ("five_hour", "seven_day"):
         w = rl.get(key)
-        if isinstance(w, dict) and w.get("used_percentage") is not None:
+        if isinstance(w, dict) and isinstance(w.get("used_percentage"), (int, float)):
             windows[key] = {
                 "used_percentage": w.get("used_percentage"),
                 "resets_at": w.get("resets_at"),

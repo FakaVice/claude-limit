@@ -10,6 +10,8 @@ final class ClaudeWeb: NSObject, WKUIDelegate, WKNavigationDelegate, NSWindowDel
     private static let connectedKey = "webConnected"
     private var web: WKWebView?
     private var window: NSWindow?
+    private let address = NSTextField(labelWithString: "")
+    private var urlObserver: NSKeyValueObservation?
     private var loginTimer: Timer?
     private var lastFetch = Date.distantPast
     private var busy = false
@@ -112,7 +114,15 @@ final class ClaudeWeb: NSObject, WKUIDelegate, WKNavigationDelegate, NSWindowDel
             let field = NSTextField()
             field.placeholderString = "¿Te llegó un enlace por correo? Pégalo aquí y pulsa Intro"
             field.delegate = self
-            let stack = NSStackView(views: [field, webView()])
+            address.font = .systemFont(ofSize: 11)
+            address.textColor = .secondaryLabelColor
+            address.lineBreakMode = .byTruncatingTail
+            urlObserver = webView().observe(\.url, options: [.initial, .new]) { [weak self] web, _ in
+                let url = web.url
+                let lock = url?.scheme == "https" ? "🔒 " : "⚠️ Sin cifrar: "
+                self?.address.stringValue = url?.host.map { lock + $0 } ?? ""
+            }
+            let stack = NSStackView(views: [address, field, webView()])
             stack.orientation = .vertical
             stack.spacing = 6
             stack.edgeInsets = NSEdgeInsets(top: 8, left: 0, bottom: 0, right: 0)
@@ -168,6 +178,7 @@ final class ClaudeWeb: NSObject, WKUIDelegate, WKNavigationDelegate, NSWindowDel
         ) { [weak self] in
             self?.web = nil
             self?.window = nil
+            self?.urlObserver = nil
             self?.onUpdate()
         }
     }

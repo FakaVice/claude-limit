@@ -9,6 +9,7 @@ Claude muestra su diálogo de permiso de siempre.
 import glob
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -19,6 +20,21 @@ EVENTS = os.path.join(DIR, "events.jsonl")
 DECISIONS = os.path.join(DIR, "decisions")
 SESSIONS = os.path.expanduser("~/Library/Application Support/Claude/claude-code-sessions")
 WAIT = 18  # segundos; el aviso dura menos
+
+
+SECRETS = [
+    re.compile(r"(sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{20,}|github_pat_\w{20,}|AKIA[0-9A-Z]{16})"),
+    re.compile(r"(?i)(bearer\s+)[A-Za-z0-9._~+/=-]{8,}"),
+    re.compile(r"(?i)((?:token|secret|password|passwd|api[_-]?key)[\w-]*\s*[=:]\s*)(\"[^\"]*\"|'[^']*'|\S+)"),
+]
+
+
+def redact(text):
+    """Oculta lo que parezca una clave antes de guardarlo o mostrarlo."""
+    text = SECRETS[0].sub("•••", str(text))
+    for pattern in SECRETS[1:]:
+        text = pattern.sub(r"\1•••", text)
+    return text
 
 
 def session_info(cli_id):
@@ -40,7 +56,7 @@ def context(tool, tool_input):
         return tool
     for key in ("command", "file_path", "url", "path", "query", "description"):
         if tool_input.get(key):
-            return f"{tool}: {' '.join(str(tool_input[key]).split())}"[:300]
+            return f"{tool}: {redact(' '.join(str(tool_input[key]).split()))}"[:300]
     return tool
 
 
@@ -53,6 +69,8 @@ def main():
         data = json.load(sys.stdin)
     except Exception:
         data = {}
+    if not isinstance(data, dict):
+        data = {}
 
     event = data.get("hook_event_name", "Notification")
     cwd = data.get("cwd") or os.getcwd()
@@ -61,7 +79,7 @@ def main():
     if event == "PermissionRequest":
         detail = context(data.get("tool_name", "herramienta"), data.get("tool_input"))
     else:
-        detail = data.get("message") or "Claude necesita tu atención"
+        detail = redact(data.get("message") or "Claude necesita tu atención")
 
     entry = {
         "ts": time.time(),
